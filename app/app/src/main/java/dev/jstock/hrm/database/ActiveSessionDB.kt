@@ -6,6 +6,7 @@ import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 import kotlin.time.ExperimentalTime
 import kotlinx.datetime.Instant
 import kotlinx.serialization.Serializable
@@ -28,8 +29,13 @@ interface HrPointDao {
     @Query("SELECT * FROM HrPoint ORDER BY id DESC LIMIT :size")
     fun getECGData(size: Int): List<HrPoint>
 
+    @Query("SELECT *  FROM HrPoint ORDER BY ID")
+    fun getECGData(): Flow<HrPoint>
+
     @Insert
     fun insertPoint(ecgPoint: HrPoint)
+    @Insert
+    fun insertPoints(ecgPoints: List<HrPoint>)
 
     @Query("DELETE FROM HrPoint")
     fun clear()

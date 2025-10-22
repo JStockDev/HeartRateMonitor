@@ -1,8 +1,10 @@
 package dev.jstock.hrm.ui
 
+import android.R
 import android.icu.util.Calendar
-import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.rounded.Square
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardColors
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,11 +34,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawStyle
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,6 +61,7 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.text.format
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,6 +79,9 @@ fun Record(
     var stopwatch by remember { mutableStateOf(false) }
     var timeElapsed by remember { mutableIntStateOf(0) }
 
+    val displaySize = 70
+    val ecgPoints = remember { mutableStateListOf<Double>() }
+
     val date = Calendar.getInstance().time
     val dateFormatter = SimpleDateFormat("dd MMM 'at' HH:mm", Locale.UK)
 
@@ -81,6 +98,21 @@ fun Record(
             }
         }
     }
+
+    LaunchedEffect(manager.ecgData) {
+
+        for (point in manager.ecgData) {
+            if (ecgPoints.size > displaySize) {
+                val rangeToRemove = ecgPoints.size - displaySize
+
+                ecgPoints.removeRange(0, rangeToRemove)
+            }
+            ecgPoints.add(point.ecg)
+
+            delay(2.milliseconds)
+        }
+    }
+
 
     LaunchedEffect(manager.monitoringState) {
         if (manager.monitoringState == MonitoringStatus.Disconnected) {
@@ -164,11 +196,36 @@ fun Record(
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                Text(
-                    "ECG",
-                    fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.headlineMedium
-                )
+                val lineColour = MaterialTheme.colorScheme.onSurfaceVariant
+
+                Canvas(modifier = Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.surfaceVariant)) {
+
+                    val middle = size.height / 2
+                    val maxEcg = 2.5
+                    val factor = middle / maxEcg
+
+
+                    val newPoints = mutableListOf<Offset>()
+
+                    val gap = size.width / displaySize.toFloat()
+                    var pointX = 0f
+
+                    val path = Path()
+
+                    for (point in ecgPoints) {
+                        val pointY = middle + ((-point) * factor).toFloat()
+
+                        if (pointX == 0f) {
+                            path.moveTo(pointX, pointY)
+                        } else {
+                            path.lineTo(pointX, pointY)
+                        }
+
+                        pointX += gap
+                    }
+
+                    drawPath(path = path, color = lineColour, style = Stroke(width = 30f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
             }
 
             Row(
@@ -253,10 +310,12 @@ fun Record(
             }
 
             Card(
+                shape = CircleShape,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(96.dp),
-                shape = CircleShape,
+                    .height(96.dp)
+                    ,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                 onClick = {
                     managerVM.stopMonitoring()
                 }
@@ -269,12 +328,14 @@ fun Record(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Square, "Stop square",
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(16.dp).padding(end = 4.dp),
+                        tint = MaterialTheme.colorScheme.onErrorContainer
                     )
                     Text(
                         "Stop Recording",
                         fontWeight = FontWeight.Medium,
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onErrorContainer
                     )
                 }
             }

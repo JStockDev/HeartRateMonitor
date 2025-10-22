@@ -156,6 +156,8 @@ class BluetoothServiceManagerVM(application: Application) : AndroidViewModel(app
                         val dataPointOffset = (currentTime - startTimeStamp) / frequency
                         var currentOffset = Duration.ZERO
 
+                        var ecgPoints = mutableListOf<HrPoint>()
+
                         for (rawEcgPoint in ecgData) {
 
                             val pointTimestamp = startTimeStamp.plus(currentOffset)
@@ -173,15 +175,15 @@ class BluetoothServiceManagerVM(application: Application) : AndroidViewModel(app
                                 ecg = rawEcgPoint,
                                 heartRate = internalUiState.value.hr
                             )
-                            hrPointDao.insertPoint(ecgPoint)
 
+                            ecgPoints.add(ecgPoint)
                             currentOffset += dataPointOffset
                         }
 
+                        hrPointDao.insertPoints(ecgPoints)
                         internalState.previousEcgTimestamp = currentTime
 
-                        val chartData = hrPointDao.getECGData(260)
-                        internalUiState.update { it.copy(ecgData = chartData) }
+                        internalUiState.update { it.copy(ecgData = ecgPoints) }
                     }
                 }
 
@@ -369,6 +371,10 @@ class BluetoothServiceManagerVM(application: Application) : AndroidViewModel(app
         return Pair(hrFlow, ecgFlow)
     }
 
+    fun getEcgFlow(): Flow<HrPoint> {
+        return hrPointDao.getECGData()
+    }
+
     @OptIn(ExperimentalUnsignedTypes::class)
     private suspend fun disableECGMonitoring(control: ClientBleGattCharacteristic) {
         if (!BluetoothUtils.checkBlConnectPermission(application)) return
@@ -409,6 +415,7 @@ class BluetoothServiceManagerVM(application: Application) : AndroidViewModel(app
 
         internalUiState.update {
             it.copy(
+                ecgData = listOf(),
                 hr = null,
                 maxHr = null,
                 avgHr = null,
