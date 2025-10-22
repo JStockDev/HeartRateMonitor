@@ -6,6 +6,7 @@ import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 import kotlin.time.ExperimentalTime
 import kotlinx.datetime.Instant
 
@@ -22,6 +23,9 @@ data class HrSession @OptIn(ExperimentalTime::class) constructor(
 interface HrSessionDao {
     @Query("SELECT * FROM HrSession")
     fun getAll(): List<HrSession>
+
+    @Query("SELECT * FROM HrSession")
+    fun getAllFlow(): Flow<List<HrSession>>
 
     @Insert
     fun insertSession(session: HrSession)

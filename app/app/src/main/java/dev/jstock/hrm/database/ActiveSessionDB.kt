@@ -29,11 +29,6 @@ interface HrPointDao {
     @Query("SELECT * FROM HrPoint ORDER BY id DESC LIMIT :size")
     fun getECGData(size: Int): List<HrPoint>
 
-    @Query("SELECT *  FROM HrPoint ORDER BY ID")
-    fun getECGData(): Flow<HrPoint>
-
-    @Insert
-    fun insertPoint(ecgPoint: HrPoint)
     @Insert
     fun insertPoints(ecgPoints: List<HrPoint>)
 

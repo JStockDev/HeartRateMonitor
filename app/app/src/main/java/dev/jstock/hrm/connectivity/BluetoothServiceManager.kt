@@ -371,10 +371,6 @@ class BluetoothServiceManagerVM(application: Application) : AndroidViewModel(app
         return Pair(hrFlow, ecgFlow)
     }
 
-    fun getEcgFlow(): Flow<HrPoint> {
-        return hrPointDao.getECGData()
-    }
-
     @OptIn(ExperimentalUnsignedTypes::class)
     private suspend fun disableECGMonitoring(control: ClientBleGattCharacteristic) {
         if (!BluetoothUtils.checkBlConnectPermission(application)) return

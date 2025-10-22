@@ -237,14 +237,14 @@ fun Record(
                 Icon(
                     imageVector = Icons.Default.Favorite,
                     "Heart rate",
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(32.dp).padding(end = 4.dp)
                 )
                 Text(
                     text = (manager.hr ?: "--").toString(),
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.displayLarge,
                 )
-                Box(modifier = Modifier.size(32.dp))
+                Box(modifier = Modifier.size(32.dp).padding(start = 4.dp))
             }
 
             Row(
