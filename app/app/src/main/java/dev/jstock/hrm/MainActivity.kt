@@ -15,6 +15,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.lifecycleScope
+import dev.jstock.hrm.database.HrDatabase
+import dev.jstock.hrm.repo.BluetoothRepository
 import dev.jstock.hrm.ui.GroupPermissionsOverlay
 import dev.jstock.hrm.ui.NavigationHost
 import kotlinx.coroutines.flow.first
@@ -28,14 +30,16 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SourceLockedOrientationActivity")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         enableEdgeToEdge()
 
+        // Init database and datastore
+        HrDatabase.get(this.applicationContext)
         lifecycleScope.launch {
             this@MainActivity.dataStore.data.first()
         }
 
         setContent {
+
             LocalActivity.current?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 
             val colours = if (isSystemInDarkTheme()) {

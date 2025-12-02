@@ -1,4 +1,4 @@
-package dev.jstock.hrm.connectivity
+package dev.jstock.hrm.bluetooth_view_models
 
 import android.app.Application
 import android.bluetooth.BluetoothAdapter
@@ -8,23 +8,41 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.CreationExtras
+import dev.jstock.hrm.repo.BluetoothRepository
+import dev.jstock.hrm.repo.DataStoreRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 import kotlinx.coroutines.flow.update
+import kotlin.collections.listOf
 
+class DeviceScannerVM(
+    private val application: Application,
+    private val bluetoothRepository: BluetoothRepository
+) : ViewModel() {
 
-data class BluetoothScanData(
-    var isScanning: Boolean = false,
-    var foundDevices: List<BluetoothUtils.BluetoothLeDevice> = listOf()
-)
+    @Suppress("UNCHECKED_CAST")
+    companion object {
+        val Factory: ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+                val application = checkNotNull(extras[APPLICATION_KEY])
+                val bluetoothRepository = BluetoothRepository()
 
-class BluetoothScanVM(application: Application) : AndroidViewModel(application) {
-    private val application: Application = getApplication()
+                return DeviceScannerVM(application, bluetoothRepository) as T
+            }
+        }
+    }
 
-    private var internalUiState = MutableStateFlow(BluetoothScanData())
+    private var internalUiState = MutableStateFlow<List<Pair<String, String>>>(listOf())
     val uiState = internalUiState.asStateFlow()
+
+    private var isScanning = false
 
     private val manager =
         application.applicationContext.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
@@ -34,27 +52,28 @@ class BluetoothScanVM(application: Application) : AndroidViewModel(application) 
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             super.onScanResult(callbackType, result)
 
-            if (!BluetoothUtils.checkBlScanPermission(application)) return
-            if (!internalUiState.value.isScanning) return
+            if (!bluetoothRepository.checkBluetoothPermission(application)) return
+            if (!isScanning) return
 
-            val device = BluetoothUtils.BluetoothLeDevice(
+            val device = Pair(
                 result.device.name ?: return,
                 result.device.address ?: return
             )
 
             internalUiState.update { data ->
-                val foundDevices = data.foundDevices.toMutableList()
+                val foundDevices = data.toMutableList()
                 if (!foundDevices.contains(device)) {
                     foundDevices.add(device)
                 }
 
-                data.copy(foundDevices = foundDevices.toList())
+
+                foundDevices.toList()
             }
         }
     }
 
     fun startScanning() {
-        if (!BluetoothUtils.checkBlScanPermission(application)) return
+        if (!bluetoothRepository.checkBluetoothPermission(application)) return
 
         val scanner = adapter.bluetoothLeScanner ?: return
 
@@ -64,15 +83,16 @@ class BluetoothScanVM(application: Application) : AndroidViewModel(application) 
 
 
         scanner.startScan(listOf(heartRateServiceFilter), scanSettings, scanCallback)
-        internalUiState.update { it.copy(isScanning = true) }
+        isScanning = true
     }
 
     fun stopScanning() {
-        if (!BluetoothUtils.checkBlScanPermission(application)) return
+        if (!bluetoothRepository.checkBluetoothPermission(application)) return
 
         val scanner = adapter.bluetoothLeScanner ?: return
         scanner.stopScan(scanCallback)
+        isScanning = false
 
-        internalUiState.update { it.copy(isScanning = false, foundDevices = listOf()) }
+        internalUiState.update { listOf() }
     }
 }

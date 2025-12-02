@@ -30,15 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.jstock.hrm.connectivity.BluetoothServiceManagerVM
 import dev.jstock.hrm.database.HrDatabase
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toJavaLocalDate
-import kotlinx.datetime.toJavaLocalDateTime
-import kotlinx.datetime.toLocalDateTime
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -47,11 +39,9 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Home(
-    managerVM: BluetoothServiceManagerVM = viewModel(),
     navigateToSettings: () -> Unit,
     navigateToRecord: () -> Unit
 ) {
-    val manager by managerVM.uiState.collectAsStateWithLifecycle()
     val hrSessionDao = HrDatabase.get(LocalContext.current).hrSessionDao()
 
     val sessions by hrSessionDao.getAllFlow().collectAsStateWithLifecycle(listOf())

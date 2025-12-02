@@ -1,6 +1,5 @@
 package dev.jstock.hrm.ui
 
-import android.R
 import android.icu.util.Calendar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -21,7 +20,6 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.rounded.Square
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -40,13 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawStyle
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -55,8 +49,8 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.jstock.hrm.connectivity.BluetoothServiceManagerVM
-import dev.jstock.hrm.connectivity.MonitoringStatus
+import dev.jstock.hrm.bluetooth_view_models.BluetoothManagerVM
+import dev.jstock.hrm.bluetooth_view_models.MonitoringStatus
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -69,7 +63,7 @@ import kotlin.time.Duration.Companion.seconds
 @Preview(device = "id:pixel_8_pro")
 fun Record(
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
-    managerVM: BluetoothServiceManagerVM = viewModel(),
+    managerVM: BluetoothManagerVM = viewModel(factory = BluetoothManagerVM.Factory),
     navigateBack: () -> Unit = {}
 ) {
     val manager by managerVM.uiState.collectAsStateWithLifecycle()
@@ -99,17 +93,19 @@ fun Record(
         }
     }
 
-    LaunchedEffect(manager.ecgData) {
+    LaunchedEffect(manager.heartRateData?.ecg) {
 
-        for (point in manager.ecgData) {
-            if (ecgPoints.size > displaySize) {
-                val rangeToRemove = ecgPoints.size - displaySize
+        if (manager.heartRateData != null) {
+            for (point in manager.heartRateData!!.ecg) {
+                if (ecgPoints.size > displaySize) {
+                    val rangeToRemove = ecgPoints.size - displaySize
 
-                ecgPoints.removeRange(0, rangeToRemove)
+                    ecgPoints.removeRange(0, rangeToRemove)
+                }
+                ecgPoints.add(point.ecg)
+
+                delay(2.milliseconds)
             }
-            ecgPoints.add(point.ecg)
-
-            delay(2.milliseconds)
         }
     }
 
@@ -155,7 +151,7 @@ fun Record(
             }, onDismissRequest = {}, confirmButton = {})
         }
 
-        MonitoringStatus.Error -> {
+        is MonitoringStatus.Error -> {
             MonitoringErrorDialog {
                 managerVM.dismissError()
             }
@@ -198,14 +194,16 @@ fun Record(
             ) {
                 val lineColour = MaterialTheme.colorScheme.onSurfaceVariant
 
-                Canvas(modifier = Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
 
                     val middle = size.height / 2
                     val maxEcg = 2.5
                     val factor = middle / maxEcg
-
-
-                    val newPoints = mutableListOf<Offset>()
 
                     val gap = size.width / displaySize.toFloat()
                     var pointX = 0f
@@ -224,7 +222,11 @@ fun Record(
                         pointX += gap
                     }
 
-                    drawPath(path = path, color = lineColour, style = Stroke(width = 30f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(
+                        path = path,
+                        color = lineColour,
+                        style = Stroke(width = 30f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
                 }
             }
 
@@ -237,14 +239,18 @@ fun Record(
                 Icon(
                     imageVector = Icons.Default.Favorite,
                     "Heart rate",
-                    modifier = Modifier.size(32.dp).padding(end = 4.dp)
+                    modifier = Modifier
+                        .size(32.dp)
+                        .padding(end = 4.dp)
                 )
                 Text(
-                    text = (manager.hr ?: "--").toString(),
+                    text = (manager.heartRateData?.hr?.hr ?: "--").toString(),
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.displayLarge,
                 )
-                Box(modifier = Modifier.size(32.dp).padding(start = 4.dp))
+                Box(modifier = Modifier
+                    .size(32.dp)
+                    .padding(start = 4.dp))
             }
 
             Row(
@@ -285,7 +291,7 @@ fun Record(
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = (manager.avgHr ?: "--").toString(),
+                        text = (manager.heartRateData?.hr?.avgHr ?: "--").toString(),
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.headlineMedium
                     )
@@ -301,7 +307,7 @@ fun Record(
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = (manager.maxHr ?: "--").toString(),
+                        text = (manager.heartRateData?.hr?.maxHr ?: "--").toString(),
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.headlineMedium
                     )
@@ -313,8 +319,7 @@ fun Record(
                 shape = CircleShape,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(96.dp)
-                    ,
+                    .height(96.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                 onClick = {
                     managerVM.stopMonitoring()
@@ -328,7 +333,9 @@ fun Record(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Square, "Stop square",
-                        modifier = Modifier.size(16.dp).padding(end = 4.dp),
+                        modifier = Modifier
+                            .size(16.dp)
+                            .padding(end = 4.dp),
                         tint = MaterialTheme.colorScheme.onErrorContainer
                     )
                     Text(

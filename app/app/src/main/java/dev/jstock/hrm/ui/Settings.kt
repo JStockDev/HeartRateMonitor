@@ -24,16 +24,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.jstock.hrm.connectivity.BluetoothServiceManagerVM
+import dev.jstock.hrm.bluetooth_view_models.BluetoothManagerVM
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Settings(
-    managerVM: BluetoothServiceManagerVM = viewModel(),
+    managerVM: BluetoothManagerVM = viewModel(factory = BluetoothManagerVM.Factory),
     navigateTo: () -> Unit = {},
     navigateBack: () -> Unit = {}
 ) {
@@ -89,7 +88,7 @@ fun Settings(
                         )
                         Column {
                             Text("Device", style = MaterialTheme.typography.titleMedium)
-                            Text(manager.selectedDevice?.name ?: "No heart rate monitor selected")
+                            Text(manager.selectedDevice?.first ?: "No heart rate monitor selected")
                         }
                     }
 

@@ -1,4 +1,4 @@
-package dev.jstock.hrm.ui
+package dev.jstock.hrm.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,24 +28,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.jstock.hrm.connectivity.BluetoothScanVM
-import dev.jstock.hrm.connectivity.BluetoothServiceManagerVM
+import dev.jstock.hrm.bluetooth_view_models.DeviceScannerVM
+import dev.jstock.hrm.bluetooth_view_models.BluetoothManagerVM
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Devices(
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
-    scannerVM: BluetoothScanVM = viewModel(),
-    managerVM: BluetoothServiceManagerVM = viewModel(),
+    scannerVM: DeviceScannerVM = viewModel(factory = DeviceScannerVM.Factory),
+    managerVM: BluetoothManagerVM = viewModel(factory = BluetoothManagerVM.Factory),
     navigateBack: () -> Unit
 ) {
-    val scanner by scannerVM.uiState.collectAsStateWithLifecycle()
+    val foundDevices by scannerVM.uiState.collectAsStateWithLifecycle()
     val manager by managerVM.uiState.collectAsStateWithLifecycle()
 
     DisposableEffect(lifecycleOwner) {
@@ -106,8 +105,8 @@ fun Devices(
                             contentDescription = "Back",
                         )
                         Column {
-                            Text(manager.selectedDevice?.name ?: "No heart rate monitor selected", style = MaterialTheme.typography.titleMedium)
-                            Text(manager.selectedDevice?.address ?: "Please select a device from the list below")
+                            Text(manager.selectedDevice?.first ?: "No heart rate monitor selected", style = MaterialTheme.typography.titleMedium)
+                            Text(manager.selectedDevice?.second ?: "Please select a device from the list below")
                         }
                     }
 
@@ -123,13 +122,14 @@ fun Devices(
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(scanner.foundDevices) { device ->
+                items(foundDevices) { device ->
                     Card(
                         modifier = Modifier
                             .fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
                         onClick = {
                             managerVM.setSelectedDevice(device)
+                            navigateBack()
                         }
                     ) {
                         Column(
@@ -150,10 +150,10 @@ fun Devices(
                                 )
                                 Column {
                                     Text(
-                                        device.name,
+                                        device.first,
                                         style = MaterialTheme.typography.titleMedium
                                     )
-                                    Text(device.address)
+                                    Text(device.second)
                                 }
                             }
                         }
